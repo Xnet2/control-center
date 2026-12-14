@@ -293,7 +293,8 @@ namespace ControlCenter
                     if (Json.Str(stop, "how") == "quit")
                     {
                         foreach (var p in ps) Procs.Quit(p.Id);
-                        WaitGone(7000);
+                        WaitGone(12000);
+                        if (Find().Count > 0) Log.Add(Name + " לא יצא לבד, נסגר בכוח");
                     }
                     foreach (var p in Find()) Procs.KillTree(p);
                     WaitGone(4000);

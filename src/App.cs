@@ -346,7 +346,8 @@ namespace ControlCenter
                 Grid.SetColumn(r.Open, 2); g.Children.Add(r.Open);
                 r.Switch = new CheckBox { Style = (Style)win.Resources["Switch"], VerticalAlignment = VerticalAlignment.Center };
                 AutomationProperties.SetName(r.Switch, s.Name);
-                r.Switch.Click += (o, e) => Toggle(s, r.Switch.IsChecked == true);
+                r.Switch.Checked += (o, e) => { if (!loading) Toggle(s, true); };
+                r.Switch.Unchecked += (o, e) => { if (!loading) Toggle(s, false); };
                 Grid.SetColumn(r.Switch, 3); g.Children.Add(r.Switch);
                 list.Children.Add(new Border { Background = Brushes.White, CornerRadius = new CornerRadius(14), Padding = new Thickness(12, 11, 12, 11), Margin = new Thickness(0, 0, 0, 8), Child = g });
                 rows[s.Id] = r;
@@ -360,7 +361,7 @@ namespace ControlCenter
                 Row r;
                 if (!rows.TryGetValue(s.Id, out r)) continue;
                 bool on = s.Busy == Busy.Starting || (s.Running && s.Busy == Busy.None);
-                r.Switch.IsChecked = on;
+                loading = true; r.Switch.IsChecked = on; loading = false;
                 r.Switch.IsEnabled = s.Busy == Busy.None && (s.Installed || s.Running);
                 r.Open.Visibility = s.CanOpen && s.Running && s.Busy == Busy.None ? Visibility.Visible : Visibility.Collapsed;
                 string text, color;
@@ -487,9 +488,7 @@ namespace ControlCenter
             win.UpdateLayout();
             Place();
             win.Activate();
-            if (updater.Ready == "" && !checkedOnce) { checkedOnce = true; }
         }
-        bool checkedOnce;
 
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr p, IntPtr a, string c, string t);
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
