@@ -84,6 +84,7 @@ namespace ControlCenter
         public HashSet<string> Known = new HashSet<string>();    // שירותים שכבר נקלטו
         public Dictionary<string, object> Taken = new Dictionary<string, object>();  // רישומי הפעלה שהועברו לכאן, כדי שאפשר יהיה להחזיר
         public string TriedUpdate = "";
+        public int VodosDays;                         // אילו סרטונים להכניס ב-VODOS: 0 = הכי חדשים
 
         static string FilePath { get { return Paths.In("settings.json"); } }
 
@@ -100,6 +101,7 @@ namespace ControlCenter
                 s.Known = new HashSet<string>(Json.List(d, "known"));
                 s.Taken = Json.Obj(d, "taken") ?? s.Taken;
                 s.TriedUpdate = Json.Str(d, "triedUpdate");
+                s.VodosDays = Convert.ToInt32(Json.Get(d, "vodosDays") ?? 0);
             }
             catch (Exception e) { Log.Add("קריאת ההגדרות נכשלה: " + e.Message); }
             return s;
@@ -113,7 +115,7 @@ namespace ControlCenter
                 {
                     Directory.CreateDirectory(Paths.Home);
                     var d = new Dictionary<string, object> {
-                        { "boot", Boot }, { "on", On.ToArray() }, { "known", Known.ToArray() }, { "taken", Taken }, { "triedUpdate", TriedUpdate } };
+                        { "boot", Boot }, { "on", On.ToArray() }, { "known", Known.ToArray() }, { "taken", Taken }, { "triedUpdate", TriedUpdate }, { "vodosDays", VodosDays } };
                     var tmp = FilePath + ".tmp";
                     File.WriteAllText(tmp, Json.Ser(d), new UTF8Encoding(false));
                     if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null); else File.Move(tmp, FilePath);
@@ -535,14 +537,24 @@ namespace ControlCenter
         }
     }
 
-    /// <summary>רשימת השירותים: מה שהגיע מגיטהאב, ואם אין — מה שארוז בתוך התוכנה.</summary>
+    /// <summary>ארבעת השירותים. services.json מתאר את התוכנות הנפרדות הישנות, כדי לעצור אותן ולהעביר לכאן את ההפעלה שלהן.</summary>
     class Catalog
     {
-        public readonly Settings Settings;
-        public volatile List<Service> Services = new List<Service>();
-        string current = "";
+        readonly Settings settings;
+        public readonly List<Engine> Engines = new List<Engine>();
 
-        public Catalog(Settings s) { Settings = s; }
+        public Catalog(Settings s)
+        {
+            settings = s;
+            foreach (var x in Parse(Embedded("services.json"), s))
+                switch (x.Id)
+                {
+                    case "btchat": Engines.Add(new ChatEngine(x)); break;
+                    case "btpush": Engines.Add(new PushEngine(x)); break;
+                    case "vodos": Engines.Add(new VodosEngine(x)); break;
+                    case "pulse": Engines.Add(new PulseEngine(x)); break;
+                }
+        }
 
         public static string Embedded(string name)
         {
@@ -553,7 +565,6 @@ namespace ControlCenter
         public static List<Service> Parse(string json, Settings s)
         {
             var d = Json.Parse(json);
-            if (!Equals(Json.Get(d, "schema"), 1)) throw new FormatException("schema");
             var arr = Json.Get(d, "services") as object[];
             if (arr == null || arr.Length == 0) throw new FormatException("services");
             var list = arr.Select(o => new Service((Dictionary<string, object>)o, s)).ToList();
@@ -561,36 +572,14 @@ namespace ControlCenter
             return list;
         }
 
-        public void Load()
-        {
-            var f = Paths.In("services.json");
-            try { if (File.Exists(f)) { Use(File.ReadAllText(f, Encoding.UTF8)); return; } }
-            catch (Exception e) { Log.Add("רשימת השירותים השמורה לא תקינה: " + e.Message); }
-            Use(Embedded("services.json"));
-        }
-
-        void Use(string json) { Services = Parse(json, Settings); current = json; }
-
-        /// <summary>רשימה חדשה מגיטהאב. רשימה לא תקינה נדחית, והקודמת נשארת.</summary>
-        public bool TryUpdate(string json)
-        {
-            if (json == current) return false;
-            Parse(json, Settings);
-            if (Services.Any(x => x.Busy != Busy.None)) return false;   // בפעם הבאה
-            Use(json);
-            File.WriteAllText(Paths.In("services.json"), json, new UTF8Encoding(false));
-            Log.Add("רשימת השירותים התעדכנה מגיטהאב");
-            return true;
-        }
-
-        /// <summary>קולט שירותים: מעביר לכאן את ההפעלה שלהם עם המחשב. בפעם הראשונה, מה שרץ עכשיו נשאר דלוק.</summary>
+        /// <summary>מעביר לכאן את ההפעלה של התוכנות הישנות. בפעם הראשונה, מה שרץ עכשיו נשאר דלוק.</summary>
         public void Adopt()
         {
-            foreach (var s in Services)
+            foreach (var e in Engines)
             {
-                s.Refresh();
-                if (Settings.Known.Add(s.Id)) { if (s.Running) Settings.On.Add(s.Id); Settings.Save(); }
-                s.TakeBoot();
+                e.Old.Refresh();
+                if (settings.Known.Add(e.Id)) { if (e.Old.Running) settings.On.Add(e.Id); settings.Save(); }
+                e.Old.TakeBoot();
             }
         }
     }

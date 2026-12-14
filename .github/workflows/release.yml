@@ -1,7 +1,12 @@
 name: build
+# Builds one program out of five repos, and publishes a release only when the code inside it changed.
+# The apps' repos are checked every hour. To build right after a push to one of them:
+#   gh workflow run release.yml -R Xnet2/control-center
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -9,19 +14,67 @@ concurrency: build
 jobs:
   build:
     runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Build and check services.json
+        with: { path: cc }
+      - uses: actions/checkout@v4
+        with: { repository: Xnet2/btchat, path: apps/btchat }
+      - uses: actions/checkout@v4
+        with: { repository: Xnet2/btpush, path: apps/btpush }
+      - uses: actions/checkout@v4
+        with: { repository: Xnet2/vodos-offline, path: apps/vodos-offline }
+      - uses: actions/checkout@v4
+        with: { repository: Xnet2/pulse, path: apps/pulse }
+      - name: What changed since the last release
+        id: diff
         shell: powershell
-        run: ./build.ps1
-      - name: Publish a release when VERSION is new
-        shell: powershell
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          $v = 'v' + (Get-Content VERSION -TotalCount 1).Trim()
-          $tags = gh release list --limit 200 --json tagName --jq '.[].tagName'
+          $ErrorActionPreference = 'Stop'
+          function Get-Id($repo, $paths) { $r = git -C $repo ls-tree -r HEAD -- $paths; if ($LASTEXITCODE -or -not $r) { throw "nothing found in $repo" }; $m = New-Object IO.MemoryStream (, [Text.Encoding]::UTF8.GetBytes(($r -join "`n"))); (Get-FileHash -InputStream $m -Algorithm SHA256).Hash.Substring(0, 16) }
+          $now = @(
+            "control-center $(Get-Id cc @('src','icons','fonts','app.ico','app.png','services.json','build.ps1','VERSION','NODE_VERSION'))"
+            "btchat $(Get-Id apps/btchat @('pc/BTChat.cs'))"
+            "btpush $(Get-Id apps/btpush @('pc/Pushim.cs'))"
+            "vodos-offline $(Get-Id apps/vodos-offline @('pc/sync.mjs','pc/mtp.ps1','pc/status.html','pc/logo.gif'))"
+            "pulse $(Get-Id apps/pulse @('bridge/agent.js','bridge/lib','bridge/ps'))"
+          )
+          [IO.File]::WriteAllLines("$PWD\sources.txt", $now)
+          $rel = gh release list -R $env:GITHUB_REPOSITORY --limit 200 --json tagName,isLatest | ConvertFrom-Json
           if ($LASTEXITCODE) { throw 'gh release list failed' }
-          if ($tags -contains $v) { "Release $v already exists"; exit 0 }
-          gh release create $v ControlCenter.exe --target $env:GITHUB_SHA --title $v --notes-file NOTES.md
+          $old = @()
+          $latest = ($rel | Where-Object isLatest).tagName
+          $has = if ($latest) { (gh release view $latest -R $env:GITHUB_REPOSITORY --json assets | ConvertFrom-Json).assets.name -contains 'sources.txt' }
+          if ($has) { gh release download $latest -R $env:GITHUB_REPOSITORY -p sources.txt -D last; if ($LASTEXITCODE) { throw 'download failed' }; $old = Get-Content last/sources.txt }
+          $changed = @($now | Where-Object { $old -notcontains $_ } | ForEach-Object { $_.Split(' ')[0] })
+          $base = (Get-Content cc/VERSION -TotalCount 1).Trim()
+          $patches = @($rel.tagName | ForEach-Object { if ($_ -match "^v$([regex]::Escape($base))\.(\d+)$") { [int]$Matches[1] } })
+          $next = if ($patches) { ($patches | Measure-Object -Maximum).Maximum + 1 } else { 0 }
+          "changed: $($changed -join ', ')  version: $base.$next"
+          $go = if ($changed.Count) { 'true' } else { 'false' }
+          [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "go=$go`nversion=$base.$next`nchanged=$($changed -join ' ')`n")
+      - uses: actions/setup-node@v4
+        if: steps.diff.outputs.go == 'true'
+        with: { node-version-file: cc/NODE_VERSION }
+      - name: Build
+        if: steps.diff.outputs.go == 'true'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($f in 'apps/vodos-offline/pc/sync.mjs', 'apps/pulse/bridge/agent.js', 'apps/pulse/bridge/lib/id3.js', 'apps/pulse/bridge/lib/sources.js', 'cc/src/host/host.cjs') { node --check $f; if ($LASTEXITCODE) { throw "$f does not parse" } }
+          ./cc/build.ps1 -Apps apps -Node (Get-Command node).Source -Version ${{ steps.diff.outputs.version }}
+      - name: Publish
+        if: steps.diff.outputs.go == 'true'
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $v = 'v${{ steps.diff.outputs.version }}'
+          $names = [IO.File]::ReadAllText("$PWD\cc\names.json", [Text.Encoding]::UTF8) | ConvertFrom-Json
+          $changed = '${{ steps.diff.outputs.changed }}'.Split(' ')
+          $notes = [IO.File]::ReadAllText("$PWD\cc\NOTES.md", [Text.Encoding]::UTF8)
+          if ($changed -notcontains 'control-center') { $notes = $names.updated + ' ' + (($changed | ForEach-Object { $names.$_ }) -join ', ') }
+          [IO.File]::WriteAllText("$PWD\notes.md", $notes, (New-Object Text.UTF8Encoding $false))
+          $files = @((Get-ChildItem cc -Filter 'ControlCenter*.exe').FullName) + "$PWD\sources.txt"
+          gh release create $v $files -R $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title $v --notes-file notes.md --latest
           if ($LASTEXITCODE) { throw 'gh release create failed' }

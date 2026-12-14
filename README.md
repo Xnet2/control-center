@@ -1,17 +1,14 @@
 # מרכז השליטה
 
-תוכנה אחת למחשב (Windows) שמפעילה ומנתקת את השירותים שמעבירים תוכן לנגן: [ביטיצ'אט](https://github.com/Xnet2/btchat), [ביטיפוש](https://github.com/Xnet2/btpush), [VODOS](https://github.com/Xnet2/vodos-offline) ו-[Pulse](https://github.com/Xnet2/pulse).
+תוכנת Windows אחת שמחליפה את תוכנות המחשב של ארבע אפליקציות לנגן: ביטיצ'אט, ביטיפוש, VODOS ו-Pulse. הכול בפנים, בלי להתקין כל תוכנה בנפרד.
 
-[להורדה](https://github.com/Xnet2/control-center/releases/latest/download/ControlCenter.exe)
+- יושבת ליד השעון. מכל מקום אפשר להדליק ולנתק שירות אחד או את כולם
+- לכל שירות מסך משלו בתוך אותו חלון
+- בהדלקת המחשב: להפעיל לבד, לשאול, או כבוי
+- מתעדכנת לבד מגיטהאב
 
-• להוריד ולפתוח פעם אחת. התוכנה מתקינה את עצמה ומופיעה ליד השעון.
-• מתג לכל שירות, וכפתור שמנתק את כולם.
-• כשהמחשב נדלק: להפעיל לבד, לשאול, או כבוי.
-• ההפעלה האוטומטית שכל שירות רשם לעצמו עוברת לכאן, כדי שלא יעלה פעמיים. "הסרת התוכנה" (בהגדרות נוספות) מחזירה הכול כמו שהיה.
-• התוכנה מתעדכנת לבד מגיטהאב.
+[להורדה](https://github.com/Xnet2/control-center/releases/latest/download/ControlCenter.exe) — להוריד ולפתוח פעם אחת.
 
-השירותים עצמם לא כלולים, צריך להתקין כל אחד מהדף שלו.
+ביטיצ'אט צריך Chrome או Edge במחשב. Windows 10 ומעלה.
 
-לעדכון מתוך הפרויקט של אחת האפליקציות: ראו [CLAUDE.md](CLAUDE.md).
-
-הגופן: Rubik, ברישיון SIL Open Font License 1.1 (ראו fonts).
+הקוד של השירותים עצמם: [btchat](https://github.com/Xnet2/btchat), [btpush](https://github.com/Xnet2/btpush), [vodos-offline](https://github.com/Xnet2/vodos-offline), [pulse](https://github.com/Xnet2/pulse). למי שמעדכן את התוכנה: [CLAUDE.md](CLAUDE.md).

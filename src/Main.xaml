@@ -5,6 +5,55 @@
         FlowDirection="RightToLeft" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
         FontSize="14" Foreground="#1D2130">
   <Window.Resources>
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="8"/><Setter Property="MinWidth" Value="8"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Track x:Name="PART_Track" IsDirectionReversed="True">
+              <Track.Thumb>
+                <Thumb><Thumb.Template><ControlTemplate TargetType="Thumb"><Border Background="#C3C9DA" CornerRadius="3" Margin="1,0"/></ControlTemplate></Thumb.Template></Thumb>
+              </Track.Thumb>
+            </Track>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ComboBoxItem">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBoxItem">
+            <Border x:Name="b" Background="Transparent" CornerRadius="8" Padding="10,7"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers><Trigger Property="IsHighlighted" Value="True"><Setter TargetName="b" Property="Background" Value="#ECEAFD"/></Trigger></ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ComboBox">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="Foreground" Value="#1D2130"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Grid>
+              <ToggleButton Focusable="False" ClickMode="Press" IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                <ToggleButton.Template><ControlTemplate TargetType="ToggleButton"><Border Background="#EEF0F7" CornerRadius="10"/></ControlTemplate></ToggleButton.Template>
+              </ToggleButton>
+              <Border x:Name="f" CornerRadius="10" BorderBrush="Transparent" BorderThickness="2" IsHitTestVisible="False"/>
+              <DockPanel IsHitTestVisible="False" Margin="12,8">
+                <Path DockPanel.Dock="Right" Data="M0,0 L4,4 L8,0" Stroke="#59617A" StrokeThickness="1.6" VerticalAlignment="Center"/>
+                <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" VerticalAlignment="Center"/>
+              </DockPanel>
+              <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" Focusable="False">
+                <Border Background="White" BorderBrush="#D9DDEA" BorderThickness="1" CornerRadius="12" Padding="4" Margin="0,4,0,0" MaxHeight="260" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
+                  <ScrollViewer VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+                </Border>
+              </Popup>
+            </Grid>
+            <ControlTemplate.Triggers><Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="f" Property="BorderBrush" Value="#8F86F5"/></Trigger></ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
     <Style x:Key="Btn" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Background" Value="#EEF0F7"/>
@@ -23,6 +72,21 @@
                 <Setter TargetName="b" Property="BorderBrush" Value="#8F86F5"/><Setter TargetName="b" Property="BorderThickness" Value="2"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="b" Property="Opacity" Value="0.45"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Plain" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#1D2130"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="b" Background="Transparent" CornerRadius="8"><ContentPresenter/></Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Opacity" Value="0.72"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="Background" Value="#F0EFFD"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -103,9 +167,10 @@
     <StackPanel Margin="18,14,18,16">
       <DockPanel x:Name="Head" Background="Transparent">
         <Button x:Name="CloseBtn" DockPanel.Dock="Right" Style="{StaticResource Link}" Content="✕" Foreground="#7B839B" FontSize="16" VerticalAlignment="Top" ToolTip="סגירת החלון"/>
+        <Button x:Name="BackBtn" Style="{StaticResource Link}" Content="חזרה" FontSize="14.5" VerticalAlignment="Center" Margin="0,0,10,0" Visibility="Collapsed"/>
         <Image x:Name="Logo" Width="44" Height="44" Margin="0,0,0,0"/>
         <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-          <TextBlock Text="מרכז השליטה" FontSize="20" FontWeight="Bold"/>
+          <TextBlock x:Name="Title" Text="מרכז השליטה" FontSize="20" FontWeight="Bold"/>
           <TextBlock x:Name="Sum" Foreground="#69718A" FontSize="13.5"/>
         </StackPanel>
       </DockPanel>
@@ -115,6 +180,9 @@
           <TextBlock x:Name="UpdateText" VerticalAlignment="Center" TextWrapping="Wrap"/>
         </DockPanel>
       </Border>
+      <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"><StackPanel>
+      <StackPanel x:Name="PageBox" Visibility="Collapsed" Margin="0,14,0,0"/>
+      <StackPanel x:Name="HomeBox">
       <StackPanel x:Name="List" Margin="0,14,0,0"/>
       <Grid Margin="0,4,0,0">
         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="10"/><ColumnDefinition/></Grid.ColumnDefinitions>
@@ -138,9 +206,11 @@
         </DockPanel>
         <DockPanel Margin="0,4,0,0">
           <Button x:Name="RemoveBtn" DockPanel.Dock="Right" Style="{StaticResource Link}" Foreground="#B3261E" Content="הסרת התוכנה"/>
-          <TextBlock Text="כל שירות יחזור לעלות בנפרד, כמו קודם" Foreground="#69718A" FontSize="13" VerticalAlignment="Center" Margin="2,0,0,0"/>
+          <TextBlock Text="ההגדרות והחשבונות נשמרים" Foreground="#69718A" FontSize="13" VerticalAlignment="Center" Margin="2,0,0,0"/>
         </DockPanel>
       </StackPanel>
+      </StackPanel>
+      </StackPanel></ScrollViewer>
     </StackPanel>
   </Border>
 </Window>
