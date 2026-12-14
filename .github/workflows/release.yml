@@ -50,7 +50,7 @@ jobs:
           $changed = @($now | Where-Object { $old -notcontains $_ } | ForEach-Object { $_.Split(' ')[0] })
           $base = (Get-Content cc/VERSION -TotalCount 1).Trim()
           $patches = @($rel.tagName | ForEach-Object { if ($_ -match "^v$([regex]::Escape($base))\.(\d+)$") { [int]$Matches[1] } })
-          $next = if ($patches) { ($patches | Measure-Object -Maximum).Maximum + 1 } else { 0 }
+          $next = if ($patches.Count) { ($patches | Measure-Object -Maximum).Maximum + 1 } else { 0 }
           "changed: $($changed -join ', ')  version: $base.$next"
           $go = if ($changed.Count) { 'true' } else { 'false' }
           [IO.File]::AppendAllText($env:GITHUB_OUTPUT, "go=$go`nversion=$base.$next`nchanged=$($changed -join ' ')`n")
