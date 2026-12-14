@@ -1,0 +1,27 @@
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: build
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and check services.json
+        shell: powershell
+        run: ./build.ps1
+      - name: Publish a release when VERSION is new
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = 'v' + (Get-Content VERSION -TotalCount 1).Trim()
+          $tags = gh release list --limit 200 --json tagName --jq '.[].tagName'
+          if ($LASTEXITCODE) { throw 'gh release list failed' }
+          if ($tags -contains $v) { "Release $v already exists"; exit 0 }
+          gh release create $v ControlCenter.exe --target $env:GITHUB_SHA --title $v --notes-file NOTES.md
+          if ($LASTEXITCODE) { throw 'gh release create failed' }

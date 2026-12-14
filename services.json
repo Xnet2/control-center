@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "services": [
+    {
+      "id": "btchat",
+      "name": "ביטיצ'אט",
+      "about": "הצ'אטים של גוגל צ'אט, לנגן",
+      "icon": "btchat.png",
+      "file": ["{boot}", "{documents}\\אפליקציות\\צ'אטים\\pc\\BTChat.exe"],
+      "args": "/tray",
+      "process": { "name": "BTChat.exe" },
+      "stop": { "how": "quit" },
+      "closeAlso": { "name": "chrome.exe", "cmd": "\\\\BTChat\\\\chrome" },
+      "before": { "file": "%APPDATA%\\BTChat\\state.json", "key": "askOnBoot", "value": false },
+      "boot": { "run": "BTChat" },
+      "open": { "self": true }
+    },
+    {
+      "id": "btpush",
+      "name": "ביטיפוש",
+      "about": "חדשות והתראות מהמחשב, לנגן",
+      "icon": "btpush.png",
+      "file": ["{boot}", "{documents}\\אפליקציות\\פושים\\pc\\BTPush.exe"],
+      "args": "/tray",
+      "process": { "name": "BTPush.exe" },
+      "stop": { "how": "quit" },
+      "boot": { "run": "Pushim" },
+      "open": { "self": true }
+    },
+    {
+      "id": "vodos",
+      "name": "VODOS",
+      "about": "הסרטונים החדשים, לנגן בכבל",
+      "icon": "vodos.png",
+      "file": ["%LOCALAPPDATA%\\VODOS-M36\\app\\node.exe", "%ProgramFiles%\\nodejs\\node.exe"],
+      "needs": ["%LOCALAPPDATA%\\VODOS-M36\\app\\sync.mjs"],
+      "args": "\"%LOCALAPPDATA%\\VODOS-M36\\app\\sync.mjs\"",
+      "process": { "name": "node.exe", "cmd": "VODOS-[^\\\\]*\\\\(app\\\\)?sync\\.mjs" },
+      "stop": { "how": "kill", "ask": "http://127.0.0.1:47800/stop", "status": "http://127.0.0.1:47800/status", "busy": "busy", "wait": 30 },
+      "boot": { "startup": "VODOS-M36.vbs" },
+      "open": { "url": "http://127.0.0.1:47800/" }
+    },
+    {
+      "id": "pulse",
+      "name": "Pulse",
+      "about": "מוזיקה חדשה, לנגן בכבל",
+      "icon": "pulse.png",
+      "file": ["%ProgramFiles%\\nodejs\\node.exe", "%LOCALAPPDATA%\\OfflinePlayer-Bridge\\node.exe"],
+      "needs": ["%LOCALAPPDATA%\\OfflinePlayer-Bridge\\agent.js"],
+      "args": "\"%LOCALAPPDATA%\\OfflinePlayer-Bridge\\agent.js\"",
+      "process": { "name": "node.exe", "cmd": "(OfflinePlayer-Bridge|OFFLIN~\\d)\\\\agent\\.js" },
+      "stop": { "how": "kill" },
+      "boot": { "startup": "Pulse-PC.vbs" }
+    }
+  ]
+}
