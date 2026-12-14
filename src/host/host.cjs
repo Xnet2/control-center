@@ -16,6 +16,14 @@ cp.spawn = function (file, args, ...rest) {
   return spawn.call(this, file, args, ...rest);
 };
 
+// VODOS can update itself from its browser page. Here only Control Center updates it.
+const { Server } = require('http');
+const emit = Server.prototype.emit;
+Server.prototype.emit = function (event, req, res, ...rest) {
+  if (event === 'request' && req.url.split('?')[0] === '/update') { res.writeHead(403); res.end(); return true; }
+  return emit.call(this, event, req, res, ...rest);
+};
+
 const out = process.env.CC_STATUS;
 if (out) {
   const write = fs.writeFileSync;
