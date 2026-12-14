@@ -203,6 +203,8 @@ namespace ControlCenter
         {
             Payload.Ensure();
             if (!Payload.HasNode) throw new Exception("node חסר");
+            // מנוע שנשאר מהפעלה קודמת (התוכנה נסגרה בכוח) לא יעבוד במקביל לחדש
+            foreach (var old in Procs.Find("node.exe", new Regex("ControlCenter\\\\engines\\\\.*" + Regex.Escape(Script), RegexOptions.IgnoreCase))) Procs.KillTree(old);
             want = true; fails = 0;
             Launch();
             Thread.Sleep(1500);
