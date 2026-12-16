@@ -85,6 +85,7 @@ namespace ControlCenter
         public Dictionary<string, object> Taken = new Dictionary<string, object>();  // רישומי הפעלה שהועברו לכאן, כדי שאפשר יהיה להחזיר
         public string TriedUpdate = "";
         public int VodosDays;                         // אילו סרטונים להכניס ב-VODOS: 0 = הכי חדשים
+        public List<string> VodosSrc = new List<string>();  // מאילו ערוצים (מזהים כמו hagizra); ריק = כל הערוצים
 
         static string FilePath { get { return Paths.In("settings.json"); } }
 
@@ -102,6 +103,7 @@ namespace ControlCenter
                 s.Taken = Json.Obj(d, "taken") ?? s.Taken;
                 s.TriedUpdate = Json.Str(d, "triedUpdate");
                 s.VodosDays = Convert.ToInt32(Json.Get(d, "vodosDays") ?? 0);
+                s.VodosSrc = Json.List(d, "vodosSrc");
             }
             catch (Exception e) { Log.Add("קריאת ההגדרות נכשלה: " + e.Message); }
             return s;
@@ -115,7 +117,7 @@ namespace ControlCenter
                 {
                     Directory.CreateDirectory(Paths.Home);
                     var d = new Dictionary<string, object> {
-                        { "boot", Boot }, { "on", On.ToArray() }, { "known", Known.ToArray() }, { "taken", Taken }, { "triedUpdate", TriedUpdate }, { "vodosDays", VodosDays } };
+                        { "boot", Boot }, { "on", On.ToArray() }, { "known", Known.ToArray() }, { "taken", Taken }, { "triedUpdate", TriedUpdate }, { "vodosDays", VodosDays }, { "vodosSrc", VodosSrc.ToArray() } };
                     var tmp = FilePath + ".tmp";
                     File.WriteAllText(tmp, Json.Ser(d), new UTF8Encoding(false));
                     if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null); else File.Move(tmp, FilePath);

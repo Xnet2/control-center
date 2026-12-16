@@ -253,16 +253,28 @@ namespace ControlCenter
                 r.Checked += (s, a) => { Set.VodosDays = d; Set.Save(); Dirty(); };
                 seg.Children.Add(r);
             }
+            // מאילו ערוצים: "כל הערוצים", או אחד או יותר. הרשימה מגיעה מהמנוע (channels ב-/status)
+            var chans = new WrapPanel { Margin = new Thickness(0, 6, 0, 2) };
+            var chanTitle = Txt("מאילו ערוצים?", 15, true);
+            string chanKey = null;
+            Func<string> chanNames = () =>
+            {
+                var list = (Json.Get(e.State, "channels") as object[] ?? new object[0]).OfType<Dictionary<string, object>>();
+                var n = Set.VodosSrc.Select(id => { var c = list.FirstOrDefault(x => Json.Str(x, "id") == id); return c == null ? id : Json.Str(c, "name"); }).ToList();
+                return n.Count == 0 ? "" : " " + string.Join(", ", n.Select((x, i) => (i == 0 ? "מ" : i == n.Count - 1 ? "ומ" : "מ") + x)).Replace(", ומ", " ומ");
+            };
             var hint = Txt("", 13, false, Sub);
             bool starting = false;
             Button go = null;
             go = Btn("התחל עדכון", "Main", () =>
             {
                 starting = true; go.IsEnabled = false; go.Content = "מתחיל…";
-                Bg(() => { try { e.Go(Set.VodosDays); Thread.Sleep(2500); } finally { starting = false; Dirty(); } });
+                var src = Set.VodosSrc.ToList();
+                Bg(() => { try { e.Go(Set.VodosDays, src); Thread.Sleep(2500); } finally { starting = false; Dirty(); } });
             });
             var choose = Card(Txt("אילו סרטונים להכניס?", 15, true),
-                new Border { Background = C("#E6E9F3"), CornerRadius = new CornerRadius(13), Padding = new Thickness(4), Margin = new Thickness(0, 8, 0, 8), Child = seg }, hint, Top(go, 12));
+                new Border { Background = C("#E6E9F3"), CornerRadius = new CornerRadius(13), Padding = new Thickness(4), Margin = new Thickness(0, 8, 0, 8), Child = seg },
+                Top(chanTitle, 4), chans, hint, Top(go, 12));
             p.Live.Children.Add(choose);
 
             var dev = Txt("", 13.5); var last = Txt("", 13.5); var info = Txt("", 13.5);
@@ -287,8 +299,34 @@ namespace ControlCenter
                 if (!starting) { go.IsEnabled = true; go.Content = t != "" ? "עדכן שוב" : "התחל עדכון"; }
                 var set = Json.Obj(s, "settings");
                 string lim = set == null ? "הנפח המירבי" : Json.Get(set, "deviceGB") + "GB";
-                hint.Text = Set.VodosDays == 0 ? "הסרטונים הכי חדשים שעוד לא נצפו, עד " + lim + ". ישנים יותר יימחקו מהנגן, חוץ ממה שסומן \"אהבתי\"."
-                    : "רק סרטונים שעלו " + (Set.VodosDays == 1 ? "ב-24 השעות האחרונות" : Set.VodosDays == 7 ? "בשבוע האחרון" : "ב-3 הימים האחרונים") + ", עד " + lim + ". כל סרטון אחר יימחק מהנגן, חוץ ממה שסומן \"אהבתי\".";
+                // כפתורי הערוצים נבנים מחדש רק כשהרשימה משתנה
+                var clist = (Json.Get(s, "channels") as object[] ?? new object[0]).OfType<Dictionary<string, object>>().ToList();
+                string key = string.Join(",", clist.Select(c => Json.Str(c, "id") + Json.Get(c, "count")));
+                if (key != chanKey)
+                {
+                    chanKey = key; chans.Children.Clear();
+                    var ids = new HashSet<string>(clist.Select(c => Json.Str(c, "id")));
+                    if (clist.Count > 0) Set.VodosSrc.RemoveAll(id => !ids.Contains(id)); // ערוץ שכבר לא קיים
+                    var all = new CheckBox { Content = "כל הערוצים", Style = (Style)win.Resources["Chip"], IsChecked = Set.VodosSrc.Count == 0 };
+                    var boxes = new List<CheckBox>();
+                    all.Click += (o, a) => { Set.VodosSrc.Clear(); Set.Save(); all.IsChecked = true; foreach (var b in boxes) b.IsChecked = false; Dirty(); };
+                    chans.Children.Add(all);
+                    foreach (var c in clist)
+                    {
+                        string id = Json.Str(c, "id"); int n = (int)Num(Json.Get(c, "count"));
+                        var b = new CheckBox { Content = Json.Str(c, "name") + (n > 0 ? "  " + n : ""), Style = (Style)win.Resources["Chip"], IsChecked = Set.VodosSrc.Contains(id), ToolTip = n > 0 ? n + " סרטונים בשבוע האחרון" : null };
+                        b.Click += (o, a) =>
+                        {
+                            if (b.IsChecked == true) { if (!Set.VodosSrc.Contains(id)) Set.VodosSrc.Add(id); } else Set.VodosSrc.Remove(id);
+                            all.IsChecked = Set.VodosSrc.Count == 0; Set.Save(); Dirty();
+                        };
+                        boxes.Add(b); chans.Children.Add(b);
+                    }
+                }
+                chanTitle.Visibility = chans.Visibility = Vis(clist.Count > 0);
+                string from = chanNames();
+                hint.Text = Set.VodosDays == 0 && from == "" ? "הסרטונים הכי חדשים שעוד לא נצפו, עד " + lim + ". ישנים יותר יימחקו מהנגן, חוץ ממה שסומן \"אהבתי\"."
+                    : "רק סרטונים" + from + (Set.VodosDays == 0 ? "" : " שעלו " + (Set.VodosDays == 1 ? "ב-24 השעות האחרונות" : Set.VodosDays == 7 ? "בשבוע האחרון" : "ב-3 הימים האחרונים")) + ", עד " + lim + ". כל סרטון אחר יימחק מהנגן, חוץ ממה שסומן \"אהבתי\".";
                 double free = Num(Json.Get(s, "free"));
                 dev.Text = "נגן: " + (con ? Json.Str(s, "device") + "\u200F" + (free > 0 ? "  ·  פנוי " + Size(free) : "") : "לא מחובר");
                 var l = Json.Obj(s, "last");

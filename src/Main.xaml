@@ -161,6 +161,32 @@
         </Setter.Value>
       </Setter>
     </Style>
+    <!-- ערוץ שאפשר לבחור או לבטל (VODOS: מאילו ערוצים) -->
+    <Style x:Key="Chip" TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#1D2130"/>
+      <Setter Property="Margin" Value="0,0,6,6"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border x:Name="b" CornerRadius="15" Background="White" BorderBrush="#DCE0EC" BorderThickness="1.5" Padding="12,5">
+              <TextBlock x:Name="t" Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontWeight="SemiBold"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="b" Property="Background" Value="#EEECFD"/>
+                <Setter TargetName="b" Property="BorderBrush" Value="#5B4FE9"/>
+                <Setter TargetName="t" Property="Foreground" Value="#5B4FE9"/>
+                <Setter TargetName="t" Property="FontWeight" Value="Bold"/>
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="b" Property="BorderBrush" Value="#8F86F5"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
   </Window.Resources>
   <Border Margin="14" CornerRadius="20" Background="#F6F7FC" BorderBrush="#E1E4EF" BorderThickness="1">
     <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="2" Opacity="0.22"/></Border.Effect>

@@ -250,7 +250,7 @@ namespace ControlCenter
         public VodosEngine(Service old) : base(old) { }
         public override void Demo()
         {
-            State = Json.Parse("{\"connected\":true,\"device\":\"Q6\",\"free\":13875806208,\"busy\":false,\"title\":\"\",\"likes\":3,\"watched\":21,\"settings\":{\"deviceGB\":8},\"last\":{\"at\":\"2026-12-13T21:41:16Z\",\"copied\":226,\"videos\":310},\"log\":[\"מכשיר חובר: Q6\"]}");
+            State = Json.Parse("{\"connected\":true,\"device\":\"Q6\",\"free\":13875806208,\"busy\":false,\"title\":\"\",\"likes\":3,\"watched\":21,\"settings\":{\"deviceGB\":8},\"channels\":[{\"id\":\"hagizra\",\"name\":\"הגיזרה\",\"count\":160},{\"id\":\"blackcat\",\"name\":\"החתול השחור\",\"count\":139},{\"id\":\"pargod\",\"name\":\"הפרגוד\",\"count\":232},{\"id\":\"musiconline\",\"name\":\"מיוזיק אונליין\",\"count\":35}],\"last\":{\"at\":\"2026-12-13T21:41:16Z\",\"copied\":226,\"videos\":310},\"log\":[\"מכשיר חובר: Q6\"]}");
             Running = true;
         }
         protected override string Script { get { return "vodos\\sync.mjs"; } }
@@ -272,7 +272,14 @@ namespace ControlCenter
             Fire();
         }
 
-        public void Go(int days) { Web.Post(Url + "/start" + (days > 0 ? "?days=" + days : "")); Poll(); }
+        // src: מזהי ערוצים (ריק = כל הערוצים)
+        public void Go(int days, IList<string> src)
+        {
+            var q = new List<string>();
+            if (days > 0) q.Add("days=" + days);
+            if (src != null && src.Count > 0) q.Add("src=" + Uri.EscapeDataString(string.Join(",", src)));
+            Web.Post(Url + "/start" + (q.Count > 0 ? "?" + string.Join("&", q) : "")); Poll();
+        }
         public void Halt() { Web.Post(Url + "/stop"); Poll(); }
 
         protected override void OnStop()
