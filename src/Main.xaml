@@ -41,7 +41,7 @@
               <Border x:Name="f" CornerRadius="10" BorderBrush="Transparent" BorderThickness="2" IsHitTestVisible="False"/>
               <DockPanel IsHitTestVisible="False" Margin="12,8">
                 <Path DockPanel.Dock="Right" Data="M0,0 L4,4 L8,0" Stroke="#59617A" StrokeThickness="1.6" VerticalAlignment="Center"/>
-                <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" VerticalAlignment="Center"/>
+                <ContentPresenter Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}" VerticalAlignment="Center"/>
               </DockPanel>
               <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" Focusable="False">
                 <Border Background="White" BorderBrush="#D9DDEA" BorderThickness="1" CornerRadius="12" Padding="4" Margin="0,4,0,0" MaxHeight="260" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
